@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Book a Table · Chi & Oma</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+
+<!-- Header -->
+    <header id="header">
+      <div class="header-inner">
+        <a href="index.html" class="logo"
+          >Chi &amp; Oma</a
+        >
+        <nav>
+          <ul id="nav-list">
+            <li><a href="index.html">Home</a></li>
+
+            <li><a href="menu.html">Menu</a></li>
+
+            <li><a href="about.html">About</a></li>
+
+            <!-- Dynamic My Reservations Link -->
+            <li id="my-reservations-link"></li>
+          </ul>
+        </nav>
+        <a href="#" id="auth-btn" class="btn-orange">Login</a>
+        <button id="hamburger" aria-label="Open menu">&#9776;</button>
+      </div>
+    </header>
+
+    <!-- reserve-hero -->
+    <div class="reserve-page-hero">
+      <div class="hero-overlay"></div>
+      <div class="reserve-page-hero-text">
+        <h1>Book a Table</h1>
+      </div>
+    </div>
+
+    <!-- Reservation form -->
+    <section class="reserve">
+      <div class="reserve-inner">
+        <div class="reserve-form-box">
+          <!-- Login Required Message (shown if not logged in) -->
+          <div
+            id="login-required"
+            style="display: none; text-align: center; padding: 40px"
+          >
+            <i
+              class="fa-solid fa-lock"
+              style="font-size: 48px; color: #c4622d; margin-bottom: 20px"
+            ></i>
+            <h3>Login Required</h3>
+            <p style="margin: 20px 0">
+              You need to be logged in to make a reservation.
+            </p>
+            <a
+              href="login.html"
+              class="btn-submit"
+              style="display: inline-block; text-decoration: none"
+              >Login Now</a
+            >
+            <p style="margin-top: 15px; font-size: 14px">
+              Don't have an account?
+              <a href="register.html" style="color: #c4622d; font-weight: bold"
+                >Register here</a
+              >
+            </p>
+          </div>
+
+          <!-- Reservation Form (shown if logged in) -->
+          <form id="reserve-form" style="display: none">
+            <h3>Make a Reservation</h3>
+            <p style="margin-bottom: 20px; color: #666; font-size: 14px">
+              Booking as: <strong id="user-name"></strong> (<a
+                href="#"
+                onclick="
+                  logout();
+                  return false;
+                "
+                style="color: #c4622d"
+                >Logout</a
+              >)
+            </p>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="date">Date</label>
+                <input type="date" id="date" required />
+              </div>
+              <div class="form-group">
+                <label for="guests">Guests</label>
+                <select id="guests" required>
+                  <option value="">Choose...</option>
+                  <option value="1">1 Guest</option>
+                  <option value="2">2 Guests</option>
+                  <option value="3">3 Guests</option>
+                  <option value="4">4 Guests</option>
+                  <option value="5">5 Guests</option>
+                  <option value="6">6 Guests</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Pick a Time</label>
+              <div id="time-slots" class="time-slots"></div>
+              <input type="hidden" id="chosen-time" />
+            </div>
+
+            <div class="form-group">
+              <label for="special-requests">Special Requests (Optional)</label>
+              <textarea
+                id="special-requests"
+                rows="3"
+                placeholder="Allergies, dietary requirements, special occasions..."
+              ></textarea>
+            </div>
+
+            <button type="submit" class="btn-submit">
+              Confirm Reservation
+            </button>
+          </form>
+
+          <!-- Success Message -->
+          <div id="success-box" class="success-box" style="display: none">
+            <div class="success-icon">&#x2705;</div>
+            <h3>Booking Confirmed!</h3>
+            <p id="success-message"></p>
+            <button id="book-again" class="btn-submit">
+              Make Another Booking
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer id="footer">
+      <div class="footer-inner">
+        <div>
+          <p class="footer-logo">
+            Chi &amp; Oma
+          </p>
+          <p class="footer-desc">
+            Nigeria's finest recipes cooked to perfection. An intimate dining
+            experience you will never forget.
+          </p>
+          <div class="social-links">
+            <a
+              href="https://instagram.com"
+              target="_blank"
+              aria-label="Instagram"
+              ><i class="fa-brands fa-instagram"></i
+            ></a>
+            <a href="https://facebook.com" target="_blank" aria-label="Facebook"
+              ><i class="fa-brands fa-facebook-f"></i
+            ></a>
+            <a href="https://twitter.com" target="_blank" aria-label="Twitter"
+              ><i class="fa-brands fa-x-twitter"></i
+            ></a>
+            <a href="https://tiktok.com" target="_blank" aria-label="TikTok"
+              ><i class="fa-brands fa-tiktok"></i
+            ></a>
+          </div>
+        </div>
+        <div>
+          <h4>Quick Links</h4>
+          <ul class="footer-links">
+            <li><a href="index.html#home">Home</a></li>
+            <li><a href="index.html#features">Top Picks</a></li>
+            <li><a href="reserve.html">Reserve</a></li>
+            <li><a href="index.html#gallery">Gallery</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Contact Us</h4>
+          <p>
+            <i class="fa-solid fa-location-dot"></i> Maurepas Way, Waterlooville
+            PO7 7AH
+          </p>
+          <p><i class="fa-solid fa-phone"></i> 07700 900000</p>
+          <p><i class="fa-solid fa-envelope"></i> reservations@chiandoma.com</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>
+          &copy; <span id="year"></span> Chi &amp; Oma. All rights reserved.
+        </p>
+      </div>
+    </footer>
+
+    <script src="escape.js"></script>
+    <script>
+      let currentUser = null;
+
+      // CHECK LOGIN
+      async function checkAuth() {
+        try {
+          const response = await fetch("/me", {
+            credentials: "include",
+          });
+
+          const user = await response.json();
+
+          if (user && user.id) {
+            currentUser = user;
+
+            // Show My Bookings link
+            document.getElementById("my-reservations-link").innerHTML = `
+          <a href="my-reservations.html">
+            My Bookings
+          </a>
+        `;
+
+            // Hide login message
+            document.getElementById("login-required").style.display = "none";
+
+            // Show reservation form
+            document.getElementById("reserve-form").style.display = "block";
+
+            // Show user name
+            document.getElementById("user-name").textContent = user.first_name;
+
+            // Update auth button
+            const authBtn = document.getElementById("auth-btn");
+
+            authBtn.textContent = "Logout";
+
+            authBtn.href = "#";
+
+            authBtn.onclick = function (e) {
+              e.preventDefault();
+
+              logout();
+            };
+
+            // Load time slots
+            loadTimeSlots();
+          } else {
+            document.getElementById("login-required").style.display = "block";
+
+            document.getElementById("reserve-form").style.display = "none";
+          }
+        } catch (err) {
+          console.error(err);
+
+          document.getElementById("login-required").style.display = "block";
+
+          document.getElementById("reserve-form").style.display = "none";
+        }
+      }
+
+      // LOGOUT
+      async function logout() {
+        try {
+          await fetch("/logout", {
+            method: "POST",
+            credentials: "include",
+          });
+
+          alert("Logged out successfully");
+
+          window.location.href = "/login.html";
+        } catch (err) {
+          console.error(err);
+
+          alert("Logout failed");
+        }
+      }
+
+      // LOAD TIMESLOTS
+      async function loadTimeSlots() {
+        try {
+          const response = await fetch("/timeslots");
+
+          const timeSlots = await response.json();
+
+          const container = document.getElementById("time-slots");
+
+          const hiddenInput = document.getElementById("chosen-time");
+
+          container.innerHTML = "";
+
+          timeSlots.forEach(function (slot) {
+            const btn = document.createElement("button");
+
+            btn.type = "button";
+
+            btn.className = "time-btn";
+
+            btn.textContent = slot.slot_time;
+
+            btn.addEventListener("click", function () {
+              container.querySelectorAll(".time-btn").forEach(function (b) {
+                b.classList.remove("selected");
+              });
+
+              btn.classList.add("selected");
+
+              hiddenInput.value = slot.slot_time;
+            });
+
+            container.appendChild(btn);
+          });
+        } catch (err) {
+          console.error(err);
+
+          alert("Could not load time slots");
+        }
+      }
+
+      // RESERVATION
+      document
+        .getElementById("reserve-form")
+        .addEventListener("submit", async function (event) {
+          event.preventDefault();
+
+          if (!currentUser) {
+            alert("Please login first");
+
+            window.location.href = "/login.html";
+
+            return;
+          }
+
+          const date = document.getElementById("date").value;
+
+          const guests = document.getElementById("guests").value;
+
+          const chosenTime = document.getElementById("chosen-time").value;
+
+          const specialRequests = document
+            .getElementById("special-requests")
+            .value.trim();
+
+          if (!date) {
+            alert("Choose a date");
+
+            return;
+          }
+
+          if (!guests) {
+            alert("Choose number of guests");
+
+            return;
+          }
+
+          if (!chosenTime) {
+            alert("Choose a time");
+
+            return;
+          }
+
+          try {
+            // Get user info
+            const userResponse = await fetch("/user/" + currentUser.id, {
+              credentials: "include",
+            });
+
+            const fullUser = await userResponse.json();
+
+            // Create reservation
+            const response = await fetch("/reservation", {
+              method: "POST",
+
+              headers: {
+                "Content-Type": "application/json",
+              },
+
+              credentials: "include",
+
+              body: JSON.stringify({
+                first_name: fullUser.first_name,
+
+                last_name: fullUser.last_name,
+
+                email: fullUser.email,
+
+                phone: fullUser.phone,
+
+                reservation_date: date,
+
+                time_slot: chosenTime,
+
+                guests: parseInt(guests),
+
+                special_requests: specialRequests || null,
+              }),
+            });
+
+            const reservation = await response.json();
+
+            if (!response.ok) {
+              alert(reservation.message);
+
+              return;
+            }
+
+            const niceDate = new Date(date + "T00:00:00").toLocaleDateString(
+              "en-GB",
+              {
+                weekday: "long",
+
+                day: "numeric",
+
+                month: "long",
+
+                year: "numeric",
+              },
+            );
+
+            document.getElementById("success-message").innerHTML =
+              "Thank you <strong>" +
+              escapeHtml(fullUser.first_name) +
+              "</strong><br><br>" +
+              "Guests: <strong>" +
+              escapeHtml(guests) +
+              "</strong><br>" +
+              "Date: <strong>" +
+              niceDate +
+              "</strong><br>" +
+              "Time: <strong>" +
+              escapeHtml(chosenTime) +
+              "</strong><br><br>" +
+              "Booking Ref: <strong>" +
+              escapeHtml(reservation.booking_ref) +
+              "</strong>";
+
+            document.getElementById("reserve-form").style.display = "none";
+
+            document.getElementById("success-box").style.display = "block";
+          } catch (err) {
+            console.error(err);
+
+            alert("Reservation failed");
+          }
+        });
+
+      // BOOK AGAIN
+      document
+        .getElementById("book-again")
+        .addEventListener("click", function () {
+          document.getElementById("reserve-form").reset();
+
+          document.querySelectorAll(".time-btn").forEach(function (b) {
+            b.classList.remove("selected");
+          });
+
+          document.getElementById("chosen-time").value = "";
+
+          document.getElementById("success-box").style.display = "none";
+
+          document.getElementById("reserve-form").style.display = "block";
+        });
+
+      // FOOTER YEAR
+      document.getElementById("year").textContent = new Date().getFullYear();
+
+      // HEADER SCROLL
+      const header = document.getElementById("header");
+
+      window.addEventListener("scroll", function () {
+        header.classList.toggle("scrolled", window.scrollY > 50);
+      });
+
+      // HAMBURGER
+      const hamburger = document.getElementById("hamburger");
+
+      const navList = document.getElementById("nav-list");
+
+      hamburger.addEventListener("click", function () {
+        navList.classList.toggle("open");
+      });
+
+      // START
+      checkAuth();
+    </script>
+  </body>
+</html>

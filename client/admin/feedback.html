@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Feedback - Admin Dashboard</title>
+    <link rel="stylesheet" href="admin.css" />
+  </head>
+  <body>
+    <!-- Navigation -->
+    <nav>
+      <div class="nav-left">
+        <ul>
+          <li>
+            <a href="index.html"> Dashboard </a>
+          </li>
+
+          <li>
+            <a href="users.html"> Users </a>
+          </li>
+
+          <li>
+            <a href="menu-items.html"> Menu Items </a>
+          </li>
+
+          <li>
+            <a href="reservations.html"> Reservations </a>
+          </li>
+
+          <li>
+            <a href="feedback.html"> Feedback </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="nav-right">
+        <button class="logout-btn" onclick="logout()">Logout</button>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+      <div class="page-header">
+        <h1>Customer Feedback</h1>
+      </div>
+
+      <!-- Feedback Table -->
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Rating</th>
+            <th>Message</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="feedback-body">
+          <tr>
+            <td colspan="6" class="loading">Loading...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script src="/escape.js"></script>
+    <script>
+      // CHECK AUTH
+      async function checkAuth() {
+        try {
+          const response = await fetch("/me", {
+            credentials: "include",
+          });
+
+          const user = await response.json();
+
+          if (!user || user.role !== "admin") {
+            alert("Admin access only");
+
+            window.location.href = "/admin/admin-login";
+
+            return false;
+          }
+
+          return true;
+        } catch (err) {
+          console.error(err);
+
+          return false;
+        }
+      }
+
+      // LOAD FEEDBACK
+      async function loadFeedback() {
+        const tbody = document.getElementById("feedback-body");
+
+        tbody.innerHTML = `
+    <tr>
+      <td colspan="6" class="loading">
+        Loading...
+      </td>
+    </tr>
+  `;
+
+        try {
+          const response = await fetch("/feedback", {
+            credentials: "include",
+          });
+
+          const feedback = await response.json();
+
+          if (!feedback.length) {
+            tbody.innerHTML = `
+        <tr>
+          <td colspan="6" class="empty">
+            No feedback found
+          </td>
+        </tr>
+      `;
+
+            return;
+          }
+
+          tbody.innerHTML = feedback
+            .map(function (f) {
+              return `
+
+          <tr>
+
+            <td>
+              ${f.id}
+            </td>
+
+            <td>
+              ${escapeHtml(f.name)}
+            </td>
+
+            <td>
+              ${escapeHtml(f.email)}
+            </td>
+
+            <td>
+              ${"⭐".repeat(f.rating)}
+            </td>
+
+            <td style="max-width:300px;">
+
+              ${escapeHtml(f.message)}
+
+            </td>
+
+            <td class="actions">
+
+              <button
+                class="
+                  btn
+                  btn-danger
+                  btn-sm
+                "
+                onclick="
+                  deleteFeedback(${f.id})
+                "
+              >
+                Delete
+              </button>
+
+            </td>
+
+          </tr>
+
+        `;
+            })
+            .join("");
+        } catch (err) {
+          console.error(err);
+
+          tbody.innerHTML = `
+      <tr>
+        <td colspan="6" class="empty">
+          Error loading feedback
+        </td>
+      </tr>
+    `;
+        }
+      }
+
+      // DELETE FEEDBACK
+      async function deleteFeedback(id) {
+        const confirmDelete = confirm("Delete this feedback?");
+
+        if (!confirmDelete) return;
+
+        try {
+          const response = await fetch(`/feedback/${id}`, {
+            method: "DELETE",
+
+            credentials: "include",
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            showToast(data.message);
+
+            return;
+          }
+
+          showToast("Feedback deleted");
+
+          loadFeedback();
+        } catch (err) {
+          console.error(err);
+
+          showToast("Error deleting feedback");
+        }
+      }
+
+      // TOAST
+      function showToast(message) {
+        const toast = document.getElementById("toast");
+
+        toast.textContent = message;
+
+        toast.classList.add("show");
+
+        setTimeout(function () {
+          toast.classList.remove("show");
+        }, 3000);
+      }
+
+      // START
+      loadFeedback();
+    </script>
+
+    <script>
+      // LOGOUT
+
+      async function logout() {
+        const confirmLogout = confirm("Logout from admin dashboard?");
+
+        if (!confirmLogout) return;
+
+        try {
+          const response = await fetch("/admin/logout", {
+            method: "POST",
+
+            credentials: "include",
+          });
+
+          const data = await response.json();
+
+          alert(data.message);
+
+          window.location.href = "/admin/admin-login";
+        } catch (err) {
+          console.error(err);
+
+          alert("Logout failed");
+        }
+      }
+    </script>
+  </body>
+</html>

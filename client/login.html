@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login · Chi & Oma</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- Header -->
+    <header id="header">
+      <div class="header-inner">
+        <a href="index.html" class="logo"
+          >Chi &amp; Oma</a
+        >
+        <nav>
+          <ul id="nav-list">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="menu.html">Menu</a></li>
+            <li><a href="about.html">About</a></li>
+          </ul>
+        </nav>
+        <a href="register.html" class="btn-orange">Register</a>
+        <button id="hamburger" aria-label="Open menu">&#9776;</button>
+      </div>
+    </header>
+
+    <!-- Login hero -->
+    <div class="reserve-page-hero">
+      <div class="hero-overlay"></div>
+      <div class="reserve-page-hero-text">
+        <h1>Welcome Back</h1>
+      </div>
+    </div>
+
+    <!-- Login form -->
+    <section class="reserve" style="display:flex; justify-content:center; align-items:center;">
+      <div class="reserve-inner" style="display:flex; justify-content:center; width:100%;">
+        <div class="reserve-form-box">
+          <form id="login-form">
+            <h3>Login to Your Account</h3>
+
+            <div class="form-group">
+              <label for="email">Email</label>
+              <input
+                type="email"
+                id="email"
+                placeholder="you@email.com"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="password">Password</label>
+              <input
+                type="password"
+                id="password"
+                placeholder="Enter your password"
+                required
+              />
+            </div>
+
+            <button type="submit" class="btn-submit">Login</button>
+
+            <p style="text-align: center; margin-top: 20px; font-size: 14px">
+              Don't have an account?
+              <a href="register.html" style="color: #c4622d; font-weight: bold"
+                >Register here</a
+              >
+            </p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer id="footer">
+      <div class="footer-inner">
+        <div>
+          <p class="footer-logo">
+            Chi &amp; Oma
+          </p>
+          <p class="footer-desc">
+            Nigeria's finest recipes cooked to perfection. An intimate dining
+            experience you will never forget.
+          </p>
+          <div class="social-links">
+            <a
+              href="https://instagram.com"
+              target="_blank"
+              aria-label="Instagram"
+              ><i class="fa-brands fa-instagram"></i
+            ></a>
+            <a href="https://facebook.com" target="_blank" aria-label="Facebook"
+              ><i class="fa-brands fa-facebook-f"></i
+            ></a>
+            <a href="https://twitter.com" target="_blank" aria-label="Twitter"
+              ><i class="fa-brands fa-x-twitter"></i
+            ></a>
+            <a href="https://tiktok.com" target="_blank" aria-label="TikTok"
+              ><i class="fa-brands fa-tiktok"></i
+            ></a>
+          </div>
+        </div>
+        <div>
+          <h4>Quick Links</h4>
+          <ul class="footer-links">
+            <li><a href="index.html#home">Home</a></li>
+            <li><a href="index.html#features">Top Picks</a></li>
+            <li><a href="reserve.html">Reserve</a></li>
+            <li><a href="index.html#gallery">Gallery</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Contact Us</h4>
+          <p>
+            <i class="fa-solid fa-location-dot"></i> Maurepas Way, Waterlooville
+            PO7 7AH
+          </p>
+          <p><i class="fa-solid fa-phone"></i> 07700 900000</p>
+          <p><i class="fa-solid fa-envelope"></i> reservations@chiandoma.com</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>
+          &copy; <span id="year"></span> Chi &amp; Oma. All rights reserved.
+        </p>
+      </div>
+    </footer>
+
+    <script>
+      document
+        .getElementById("login-form")
+        .addEventListener("submit", async function (event) {
+          event.preventDefault();
+
+          const email = document.getElementById("email").value.trim();
+
+          const password = document.getElementById("password").value;
+
+          if (!email || !password) {
+            alert("Enter email and password");
+
+            return;
+          }
+
+          try {
+            const response = await fetch("/login", {
+              method: "POST",
+
+              headers: {
+                "Content-Type": "application/json",
+              },
+
+              credentials: "include",
+
+              body: JSON.stringify({
+                email,
+                password,
+              }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+              alert(data.message);
+
+              return;
+            }
+
+            alert("Login successful");
+
+            // Admin redirect - should use admin login page
+            if (data.user.role === "admin") {
+              alert("Please use the admin login page");
+
+              await fetch("/logout", {
+                method: "POST",
+                credentials: "include",
+              });
+
+              window.location.href = "/admin/admin-login.html";
+            } else {
+              window.location.href = "/reserve.html";
+            }
+          } catch (err) {
+            console.error(err);
+
+            alert("Could not connect to server");
+          }
+        });
+
+      document.getElementById("year").textContent = new Date().getFullYear();
+    </script>
+  </body>
+</html>

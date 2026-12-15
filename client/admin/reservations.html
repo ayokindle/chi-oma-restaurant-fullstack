@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reservations - Admin Dashboard</title>
+    <link rel="stylesheet" href="admin.css" />
+  </head>
+  <body>
+    <!-- Navigation -->
+    <nav>
+      <div class="nav-left">
+        <ul>
+          <li>
+            <a href="index.html"> Dashboard </a>
+          </li>
+
+          <li>
+            <a href="users.html"> Users </a>
+          </li>
+
+          <li>
+            <a href="menu-items.html"> Menu Items </a>
+          </li>
+
+          <li>
+            <a href="reservations.html"> Reservations </a>
+          </li>
+
+          <li>
+            <a href="feedback.html"> Feedback </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="nav-right">
+        <button class="logout-btn" onclick="logout()">Logout</button>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+      <div class="page-header">
+        <h1>Reservations</h1>
+      </div>
+
+      <!-- Reservations Table -->
+      <table>
+        <thead>
+          <tr>
+            <th>Ref</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Guests</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="reservations-body">
+          <tr>
+            <td colspan="8" class="loading">Loading...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Update Status Modal -->
+    <div class="modal" id="reservation-modal">
+      <div class="modal-content">
+        <h2>Update Reservation Status</h2>
+        <input type="hidden" id="reservation-id" />
+
+        <div class="form-group">
+          <label>Booking Reference</label>
+          <input type="text" id="booking_ref" disabled />
+        </div>
+
+        <div class="form-group">
+          <label>Status</label>
+          <select id="status">
+            <option value="confirmed">Confirmed</option>
+            <option value="pending">Pending</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+          <button class="btn btn-primary" onclick="saveReservation()">
+            Update
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script src="/escape.js"></script>
+    <script>
+      // FORMAT DATE
+      function formatDate(dateString) {
+        if (!dateString) return "—";
+
+        const parts = dateString.split("T")[0].split("-");
+
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      }
+
+      // CHECK AUTH
+      async function checkAuth() {
+        try {
+          const response = await fetch("/me", {
+            credentials: "include",
+          });
+
+          const user = await response.json();
+
+          if (!user || user.role !== "admin") {
+            alert("Admin access only");
+
+            window.location.href = "/admin/admin-login";
+
+            return false;
+          }
+
+          return true;
+        } catch (err) {
+          console.error(err);
+
+          return false;
+        }
+      }
+
+      // LOAD RESERVATIONS
+      async function loadReservations() {
+        const allowed = await checkAuth();
+
+        if (!allowed) return;
+
+        const tbody = document.getElementById("reservations-body");
+
+        tbody.innerHTML = `
+    <tr>
+      <td colspan="8" class="loading">
+        Loading...
+      </td>
+    </tr>
+  `;
+
+        try {
+          const response = await fetch("/reservations", {
+            credentials: "include",
+          });
+
+          const reservations = await response.json();
+
+          if (!reservations.length) {
+            tbody.innerHTML = `
+        <tr>
+          <td colspan="8" class="empty">
+            No reservations found.
+          </td>
+        </tr>
+      `;
+
+            return;
+          }
+
+          tbody.innerHTML = reservations
+            .map(function (r) {
+              return `
+
+          <tr>
+
+            <td>
+              <strong>
+                ${escapeHtml(r.booking_ref)}
+              </strong>
+            </td>
+
+            <td>
+              ${escapeHtml(r.first_name)}
+              ${escapeHtml(r.last_name)}
+            </td>
+
+            <td>
+              ${escapeHtml(r.email)}
+            </td>
+
+            <td>
+              ${escapeHtml(formatDate(r.reservation_date))}
+            </td>
+
+            <td>
+              ${escapeHtml(r.time_slot)}
+            </td>
+
+            <td>
+              ${escapeHtml(r.guests)}
+            </td>
+
+            <td>
+
+              <span
+                class="
+                  badge
+                  badge-${escapeHtml(r.status || "pending")}
+                "
+              >
+
+                ${escapeHtml(r.status || "pending")}
+
+              </span>
+
+            </td>
+
+            <td class="actions">
+
+              <button
+                class="btn btn-edit btn-sm"
+                data-ref="${escapeHtml(r.booking_ref)}"
+                data-status="${escapeHtml(r.status || "pending")}"
+                onclick="
+                  editReservation(
+                    ${r.id},
+                    this.dataset.ref,
+                    this.dataset.status
+                  )
+                "
+              >
+                Edit
+              </button>
+
+              <button
+                class="btn btn-danger btn-sm"
+                onclick="
+                  deleteReservation(${r.id})
+                "
+              >
+                Delete
+              </button>
+
+            </td>
+
+          </tr>
+
+        `;
+            })
+            .join("");
+        } catch (err) {
+          console.error(err);
+
+          tbody.innerHTML = `
+      <tr>
+        <td colspan="8" class="empty">
+          Error loading reservations.
+        </td>
+      </tr>
+    `;
+        }
+      }
+
+      // EDIT RESERVATION
+      function editReservation(id, ref, status) {
+        document.getElementById("reservation-id").value = id;
+
+        document.getElementById("booking_ref").value = ref;
+
+        document.getElementById("status").value = status;
+
+        document.getElementById("reservation-modal").classList.add("open");
+      }
+
+      // SAVE RESERVATION
+      async function saveReservation() {
+        const id = document.getElementById("reservation-id").value;
+
+        const status = document.getElementById("status").value;
+
+        try {
+          const response = await fetch(`/reservation/${id}`, {
+            method: "PUT",
+
+            headers: {
+              "Content-Type": "application/json",
+            },
+
+            credentials: "include",
+
+            body: JSON.stringify({
+              status,
+            }),
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            alert(data.message);
+
+            return;
+          }
+
+          closeModal();
+
+          showToast("Reservation updated");
+
+          loadReservations();
+        } catch (err) {
+          console.error(err);
+
+          showToast("Error updating reservation");
+        }
+      }
+
+      // DELETE RESERVATION
+      async function deleteReservation(id) {
+        const confirmDelete = confirm("Delete this reservation?");
+
+        if (!confirmDelete) return;
+
+        try {
+          const response = await fetch(`/admin/reservation/${id}`, {
+            method: "DELETE",
+
+            credentials: "include",
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            alert(data.message);
+
+            return;
+          }
+
+          showToast("Reservation deleted");
+
+          loadReservations();
+        } catch (err) {
+          console.error(err);
+
+          showToast("Error deleting reservation");
+        }
+      }
+
+      // CLOSE MODAL
+      function closeModal() {
+        document.getElementById("reservation-modal").classList.remove("open");
+      }
+
+      // TOAST
+      function showToast(message) {
+        const toast = document.getElementById("toast");
+
+        toast.textContent = message;
+
+        toast.classList.add("show");
+
+        setTimeout(function () {
+          toast.classList.remove("show");
+        }, 3000);
+      }
+
+      // START
+      loadReservations();
+    </script>
+
+    <script>
+      // LOGOUT
+      async function logout() {
+        const confirmLogout = confirm("Logout from admin dashboard?");
+
+        if (!confirmLogout) return;
+
+        try {
+          const response = await fetch("/admin/logout", {
+            method: "POST",
+
+            credentials: "include",
+          });
+
+          const data = await response.json();
+
+          alert(data.message);
+
+          window.location.href = "/admin/admin-login";
+        } catch (err) {
+          console.error(err);
+
+          alert("Logout failed");
+        }
+      }
+    </script>
+  </body>
+</html>

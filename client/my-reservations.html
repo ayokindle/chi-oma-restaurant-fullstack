@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>My Reservations · Chi & Oma</title>
+
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+
+    <link rel="stylesheet" href="style.css" />
+  </head>
+
+  <body>
+    <header id="header">
+      <div class="header-inner">
+        <a href="index.html" class="logo">
+          Chi &amp; Oma
+        </a>
+
+        <nav>
+          <ul id="nav-list">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="menu.html">Menu</a></li>
+            <li><a href="reserve.html">Reserve</a></li>
+          </ul>
+        </nav>
+
+        <a href="#" id="logout-btn" class="btn-orange"> Logout </a>
+      </div>
+    </header>
+
+    <div class="reserve-page-hero">
+      <div class="hero-overlay"></div>
+
+      <div class="reserve-page-hero-text">
+        <h1>My Reservations</h1>
+      </div>
+    </div>
+
+    <section class="reserve">
+      <div class="reserve-inner">
+        <div class="reserve-form-box">
+          <div id="reservations-container">
+            <p>Loading reservations...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <script src="escape.js"></script>
+    <script>
+      // FORMAT DATE
+      function formatDate(dateString) {
+        if (!dateString) return "—";
+
+        const parts = dateString.split("T")[0].split("-");
+
+        return `${parts[2]}/${parts[1]}/${parts[0]}`;
+      }
+
+      async function loadReservations() {
+        try {
+          const response = await fetch("/my-reservations", {
+            credentials: "include",
+          });
+
+          if (!response.ok) {
+            alert("Please login first");
+
+            window.location.href = "/login.html";
+
+            return;
+          }
+
+          const reservations = await response.json();
+
+          const container = document.getElementById("reservations-container");
+
+          if (reservations.length === 0) {
+            container.innerHTML = `
+        <div style="text-align:center;">
+
+          <h3>No reservations yet</h3>
+
+          <a
+            href="reserve.html"
+            class="btn-submit"
+            style="
+              display:inline-block;
+              margin-top:20px;
+              text-decoration:none;
+            "
+          >
+            Book a Table
+          </a>
+
+        </div>
+      `;
+
+            return;
+          }
+
+          let html = "";
+
+          reservations.forEach(function (reservation) {
+            html += `
+
+        <div
+          style="
+            border:1px solid #ddd;
+            padding:20px;
+            border-radius:10px;
+            margin-bottom:20px;
+          "
+        >
+
+          <h3>
+            Booking Ref:
+            ${escapeHtml(reservation.booking_ref)}
+          </h3>
+
+          <p>
+            <strong>Date:</strong>
+           ${escapeHtml(formatDate(reservation.reservation_date))}
+          </p>
+
+          <p>
+            <strong>Time:</strong>
+            ${escapeHtml(reservation.time_slot)}
+          </p>
+
+          <p>
+            <strong>Guests:</strong>
+            ${escapeHtml(reservation.guests)}
+          </p>
+
+          <p>
+            <strong>Status:</strong>
+
+            <span
+              style="
+                display:inline-block;
+                padding:6px 12px;
+                border-radius:20px;
+                font-size:14px;
+                font-weight:600;
+                margin-left:5px;
+
+                background:${
+                  reservation.status === "confirmed"
+                    ? "#d4edda"
+                    : reservation.status === "cancelled"
+                      ? "#f8d7da"
+                      : "#fff3cd"
+                };
+
+                color:${
+                  reservation.status === "confirmed"
+                    ? "#155724"
+                    : reservation.status === "cancelled"
+                      ? "#721c24"
+                      : "#856404"
+                };
+              "
+            >
+
+              ${
+                reservation.status
+                  ? escapeHtml(
+                      reservation.status.charAt(0).toUpperCase() +
+                        reservation.status.slice(1),
+                    )
+                  : "Pending"
+              }
+
+            </span>
+
+          </p>
+
+          <button
+            onclick="cancelReservation(${reservation.id})"
+            class="btn-submit"
+            style="
+              margin-top:15px;
+              background:#c0392b;
+            "
+          >
+            Cancel Reservation
+          </button>
+
+        </div>
+
+      `;
+          });
+
+          container.innerHTML = html;
+        } catch (err) {
+          console.error(err);
+
+          alert("Could not load reservations");
+        }
+      }
+
+      // CANCEL RESERVATION
+      async function cancelReservation(id) {
+        const confirmDelete = confirm("Cancel this reservation?");
+
+        if (!confirmDelete) return;
+
+        try {
+          const response = await fetch("/reservation/" + id, {
+            method: "DELETE",
+
+            credentials: "include",
+          });
+
+          const data = await response.json();
+
+          alert(data.message);
+
+          loadReservations();
+        } catch (err) {
+          console.error(err);
+
+          alert("Cancellation failed");
+        }
+      }
+
+      // LOGOUT
+      document
+        .getElementById("logout-btn")
+        .addEventListener("click", async function (e) {
+          e.preventDefault();
+
+          try {
+            await fetch("/logout", {
+              method: "POST",
+
+              credentials: "include",
+            });
+
+            window.location.href = "/login.html";
+          } catch (err) {
+            console.error(err);
+
+            alert("Logout failed");
+          }
+        });
+
+      // FOOTER YEAR
+      const year = document.getElementById("year");
+
+      if (year) {
+        year.textContent = new Date().getFullYear();
+      }
+
+      // START
+      loadReservations();
+    </script>
+  </body>
+</html>

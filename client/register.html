@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Register · Chi & Oma</title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- Header -->
+    <header id="header">
+      <div class="header-inner">
+        <a href="index.html" class="logo"
+          >Chi &amp; Oma</a
+        >
+        <nav>
+          <ul id="nav-list">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="menu.html">Menu</a></li>
+            <li><a href="about.html">About</a></li>
+          </ul>
+        </nav>
+        <a href="login.html" class="btn-orange">Login</a>
+        <button id="hamburger" aria-label="Open menu">&#9776;</button>
+      </div>
+    </header>
+
+    <!-- Register hero -->
+    <div class="reserve-page-hero">
+      <div class="hero-overlay"></div>
+      <div class="reserve-page-hero-text">
+        <h1>Create Account</h1>
+      </div>
+    </div>
+
+    <!-- Register form -->
+    <section class="reserve">
+      <div class="reserve-inner">
+        <div class="reserve-form-box">
+          <form id="register-form">
+            <h3>Register</h3>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="fname">First Name</label>
+                <input
+                  type="text"
+                  id="fname"
+                  placeholder="e.g. John"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label for="lname">Last Name</label>
+                <input
+                  type="text"
+                  id="lname"
+                  placeholder="e.g. Smith"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="email">Email</label>
+              <input
+                type="email"
+                id="email"
+                placeholder="you@email.com"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="phone">Phone</label>
+              <input type="tel" id="phone" placeholder="+44 7700 000000" />
+            </div>
+
+            <div class="form-group">
+              <label for="password">Password</label>
+              <input
+                type="password"
+                id="password"
+                placeholder="At least 6 characters"
+                required
+                minlength="6"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="confirm-password">Confirm Password</label>
+              <input
+                type="password"
+                id="confirm-password"
+                placeholder="Re-enter password"
+                required
+                minlength="6"
+              />
+            </div>
+
+            <button type="submit" class="btn-submit">Create Account</button>
+
+            <p style="text-align: center; margin-top: 20px; font-size: 14px">
+              Already have an account?
+              <a href="login.html" style="color: #c4622d; font-weight: bold"
+                >Login here</a
+              >
+            </p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer id="footer">
+      <div class="footer-inner">
+        <div>
+          <p class="footer-logo">
+            Chi &amp; Oma
+          </p>
+          <p class="footer-desc">
+            Nigeria's finest recipes cooked to perfection. An intimate dining
+            experience you will never forget.
+          </p>
+          <div class="social-links">
+            <a
+              href="https://instagram.com"
+              target="_blank"
+              aria-label="Instagram"
+              ><i class="fa-brands fa-instagram"></i
+            ></a>
+            <a href="https://facebook.com" target="_blank" aria-label="Facebook"
+              ><i class="fa-brands fa-facebook-f"></i
+            ></a>
+            <a href="https://twitter.com" target="_blank" aria-label="Twitter"
+              ><i class="fa-brands fa-x-twitter"></i
+            ></a>
+            <a href="https://tiktok.com" target="_blank" aria-label="TikTok"
+              ><i class="fa-brands fa-tiktok"></i
+            ></a>
+          </div>
+        </div>
+        <div>
+          <h4>Quick Links</h4>
+          <ul class="footer-links">
+            <li><a href="index.html#home">Home</a></li>
+            <li><a href="index.html#features">Top Picks</a></li>
+            <li><a href="reserve.html">Reserve</a></li>
+            <li><a href="index.html#gallery">Gallery</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Contact Us</h4>
+          <p>
+            <i class="fa-solid fa-location-dot"></i> Maurepas Way, Waterlooville
+            PO7 7AH
+          </p>
+          <p><i class="fa-solid fa-phone"></i> 07700 900000</p>
+          <p><i class="fa-solid fa-envelope"></i> reservations@chiandoma.com</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>
+          &copy; <span id="year"></span> Chi &amp; Oma. All rights reserved.
+        </p>
+      </div>
+    </footer>
+
+    <script>
+      document
+        .getElementById("register-form")
+        .addEventListener("submit", async function (event) {
+          event.preventDefault();
+
+          const firstName = document.getElementById("fname").value.trim();
+
+          const lastName = document.getElementById("lname").value.trim();
+
+          const email = document.getElementById("email").value.trim();
+
+          const phone = document.getElementById("phone").value.trim();
+
+          const password = document.getElementById("password").value;
+
+          const confirmPassword =
+            document.getElementById("confirm-password").value;
+
+          if (!firstName || !lastName || !email || !password) {
+            alert("Please fill all required fields");
+
+            return;
+          }
+
+          if (password.length < 6) {
+            alert("Password must be at least 6 characters");
+
+            return;
+          }
+
+          if (password !== confirmPassword) {
+            alert("Passwords do not match");
+
+            return;
+          }
+
+          try {
+            const response = await fetch("/register", {
+              method: "POST",
+
+              headers: {
+                "Content-Type": "application/json",
+              },
+
+              credentials: "include",
+
+              body: JSON.stringify({
+                first_name: firstName,
+
+                last_name: lastName,
+
+                email: email,
+
+                password: password,
+
+                phone: phone || null,
+              }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+              alert(data.message);
+
+              return;
+            }
+
+            alert("Registration successful");
+
+            window.location.href = "/login.html";
+          } catch (err) {
+            console.error(err);
+
+            alert("Could not connect to server");
+          }
+        });
+
+      document.getElementById("year").textContent = new Date().getFullYear();
+    </script>
+  </body>
+</html>

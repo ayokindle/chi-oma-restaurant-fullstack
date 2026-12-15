@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Users - Admin Dashboard</title>
+
+    <link rel="stylesheet" href="admin.css" />
+  </head>
+
+  <body>
+    <!-- Navigation -->
+    <nav>
+      <div class="nav-left">
+        <ul>
+          <li>
+            <a href="index.html"> Dashboard </a>
+          </li>
+
+          <li>
+            <a href="users.html"> Users </a>
+          </li>
+
+          <li>
+            <a href="menu-items.html"> Menu Items </a>
+          </li>
+
+          <li>
+            <a href="reservations.html"> Reservations </a>
+          </li>
+
+          <li>
+            <a href="feedback.html"> Feedback </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="nav-right">
+        <button class="logout-btn" onclick="logout()">Logout</button>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+      <div class="page-header">
+        <h1>Users</h1>
+      </div>
+
+      <!-- Users Table -->
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+
+            <th>Name</th>
+
+            <th>Email</th>
+
+            <th>Phone</th>
+
+            <th>Role</th>
+
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody id="users-body">
+          <tr>
+            <td colspan="6" class="loading">Loading...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal" id="user-modal">
+      <div class="modal-content">
+        <h2 id="modal-title">Edit User</h2>
+        <input type="hidden" id="user-id" />
+
+        <div class="form-group">
+          <label> First Name </label>
+
+          <input type="text" id="first_name" placeholder="Enter first name" />
+        </div>
+
+        <div class="form-group">
+          <label> Last Name </label>
+
+          <input type="text" id="last_name" placeholder="Enter last name" />
+        </div>
+
+        <div class="form-group">
+          <label> Email </label>
+
+          <input type="email" id="email" placeholder="Enter email" />
+        </div>
+
+        <div class="form-group">
+          <label> Phone </label>
+
+          <input type="text" id="phone" placeholder="Enter phone number" />
+        </div>
+
+        <div class="form-group">
+          <label> Role </label>
+
+          <select id="role">
+            <option value="customer">Customer</option>
+
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+
+          <button class="btn btn-primary" onclick="saveUser()">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast" id="toast"></div>
+
+    <script src="/escape.js"></script>
+    <script>
+      // CHECK AUTH
+      async function checkAuth() {
+        try {
+          const response = await fetch("/me", {
+            credentials: "include",
+          });
+
+          const user = await response.json();
+
+          if (!user || user.role !== "admin") {
+            alert("Admin access only");
+
+            window.location.href = "/admin/admin-login";
+
+            return false;
+          }
+
+          return true;
+        } catch (err) {
+          console.error(err);
+
+          return false;
+        }
+      }
+
+      // LOAD USERS
+      async function loadUsers() {
+        const allowed = await checkAuth();
+
+        if (!allowed) return;
+
+        const tbody = document.getElementById("users-body");
+
+        tbody.innerHTML = `
+    <tr>
+      <td colspan="6" class="loading">
+        Loading...
+      </td>
+    </tr>
+  `;
+
+        try {
+          const response = await fetch("/users", {
+            credentials: "include",
+          });
+
+          const users = await response.json();
+
+          if (!users.length) {
+            tbody.innerHTML = `
+        <tr>
+          <td colspan="6" class="empty">
+            No users found
+          </td>
+        </tr>
+      `;
+
+            return;
+          }
+
+          tbody.innerHTML = users
+            .map(function (u) {
+              return `
+
+          <tr>
+
+            <td>
+              ${u.id}
+            </td>
+
+            <td>
+              ${escapeHtml(u.first_name)}
+              ${escapeHtml(u.last_name)}
+            </td>
+
+            <td>
+              ${escapeHtml(u.email)}
+            </td>
+
+            <td>
+              ${escapeHtml(u.phone || "—")}
+            </td>
+
+            <td>
+
+              <span
+                class="
+                  badge
+                  badge-${escapeHtml(u.role)}
+                "
+              >
+                ${escapeHtml(u.role)}
+              </span>
+
+            </td>
+
+            <td class="actions">
+
+              <button
+                class="btn btn-edit btn-sm"
+                onclick="
+                  editUser(${u.id})
+                "
+              >
+                Edit
+              </button>
+
+              <button
+                class="btn btn-danger btn-sm"
+                onclick="
+                  deleteUser(${u.id})
+                "
+              >
+                Delete
+              </button>
+
+            </td>
+
+          </tr>
+
+        `;
+            })
+            .join("");
+        } catch (err) {
+          console.error(err);
+
+          tbody.innerHTML = `
+      <tr>
+        <td colspan="6" class="empty">
+          Error loading users
+        </td>
+      </tr>
+    `;
+        }
+      }
+
+      // OPEN ADD MODAL
+      function openAddModal() {
+        document.getElementById("modal-title").textContent = "Add User";
+
+        document.getElementById("user-id").value = "";
+
+        document.getElementById("first_name").value = "";
+
+        document.getElementById("last_name").value = "";
+
+        document.getElementById("email").value = "";
+
+        document.getElementById("phone").value = "";
+
+        document.getElementById("role").value = "customer";
+
+        document.getElementById("user-modal").classList.add("open");
+      }
+
+      // EDIT USER
+      async function editUser(id) {
+        try {
+          const response = await fetch(`/user/${id}`, {
+            credentials: "include",
+          });
+
+          const user = await response.json();
+
+          document.getElementById("modal-title").textContent = "Edit User";
+
+          document.getElementById("user-id").value = user.id;
+
+          document.getElementById("first_name").value = user.first_name;
+
+          document.getElementById("last_name").value = user.last_name;
+
+          document.getElementById("email").value = user.email;
+
+          document.getElementById("phone").value = user.phone || "";
+
+          document.getElementById("role").value = user.role;
+
+          document.getElementById("user-modal").classList.add("open");
+        } catch (err) {
+          console.error(err);
+
+          showToast("Error loading user");
+        }
+      }
+
+      // SAVE USER
+      async function saveUser() {
+        const id = document.getElementById("user-id").value;
+
+        const first_name = document.getElementById("first_name").value.trim();
+
+        const last_name = document.getElementById("last_name").value.trim();
+
+        const email = document.getElementById("email").value.trim();
+
+        const phone = document.getElementById("phone").value.trim();
+
+        const role = document.getElementById("role").value;
+
+        if (!first_name || !last_name || !email) {
+          showToast("Please fill all fields");
+
+          return;
+        }
+
+        const method = id ? "PUT" : "POST";
+
+        const url = id ? `/user/${id}` : "/user";
+
+        try {
+          const response = await fetch(url, {
+            method,
+
+            headers: {
+              "Content-Type": "application/json",
+            },
+
+            credentials: "include",
+
+            body: JSON.stringify({
+              first_name,
+              last_name,
+              email,
+              phone,
+              role,
+
+              // DEFAULT PASSWORD
+              password: "Password123",
+            }),
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            showToast(data.message);
+
+            return;
+          }
+
+          closeModal();
+
+          showToast(id ? "User updated" : "User added");
+
+          loadUsers();
+        } catch (err) {
+          console.error(err);
+
+          showToast("Error saving user");
+        }
+      }
+
+      // DELETE USER
+      async function deleteUser(id) {
+        const confirmDelete = confirm("Delete this user?");
+
+        if (!confirmDelete) return;
+
+        try {
+          const response = await fetch(`/user/${id}`, {
+            method: "DELETE",
+
+            credentials: "include",
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            showToast(data.message);
+
+            return;
+          }
+
+          showToast("User deleted");
+
+          loadUsers();
+        } catch (err) {
+          console.error(err);
+
+          showToast("Error deleting user");
+        }
+      }
+
+      // CLOSE MODAL
+      function closeModal() {
+        document.getElementById("user-modal").classList.remove("open");
+      }
+
+      // TOAST
+      function showToast(message) {
+        const toast = document.getElementById("toast");
+
+        toast.textContent = message;
+
+        toast.classList.add("show");
+
+        setTimeout(function () {
+          toast.classList.remove("show");
+        }, 3000);
+      }
+
+      // START
+      loadUsers();
+    </script>
+
+    <script>
+      // LOGOUT
+      async function logout() {
+        const confirmLogout = confirm("Logout from admin dashboard?");
+
+        if (!confirmLogout) return;
+
+        try {
+          const response = await fetch("/admin/logout", {
+            method: "POST",
+
+            credentials: "include",
+          });
+
+          const data = await response.json();
+
+          alert(data.message);
+
+          window.location.href = "/admin/admin-login";
+        } catch (err) {
+          console.error(err);
+
+          alert("Logout failed");
+        }
+      }
+    </script>
+  </body>
+</html>

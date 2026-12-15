@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin Dashboard - Chi & Oma</title>
+    <link rel="stylesheet" href="admin.css" />
+  </head>
+  <body>
+    <!-- Navigation -->
+    <nav>
+      <div class="nav-left">
+        <ul>
+          <li>
+            <a href="index.html"> Dashboard </a>
+          </li>
+
+          <li>
+            <a href="users.html"> Users </a>
+          </li>
+
+          <li>
+            <a href="menu-items.html"> Menu Items </a>
+          </li>
+
+          <li>
+            <a href="reservations.html"> Reservations </a>
+          </li>
+
+          <li>
+            <a href="feedback.html"> Feedback </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="nav-right">
+        <button class="logout-btn" onclick="logout()">Logout</button>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+      <div class="page-header">
+        <h1>Dashboard</h1>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h3 id="stat-users">0</h3>
+          <p>Total Users</p>
+        </div>
+        <div class="stat-card">
+          <h3 id="stat-menu">0</h3>
+          <p>Menu Items</p>
+        </div>
+        <div class="stat-card">
+          <h3 id="stat-reservations">0</h3>
+          <p>Reservations</p>
+        </div>
+        <div class="stat-card">
+          <h3 id="stat-feedback">0</h3>
+          <p>Feedback</p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // CHECK ADMIN LOGIN
+      async function checkAuth() {
+        try {
+          const response = await fetch("/me", {
+            credentials: "include",
+          });
+
+          const user = await response.json();
+
+          // NOT LOGGED IN
+          if (!user) {
+            alert("Please login first");
+
+            window.location.href = "/admin/admin-login";
+
+            return false;
+          }
+
+          // NOT ADMIN
+          if (user.role !== "admin") {
+            alert("Admin access only");
+
+            window.location.href = "/admin/admin-login";
+
+            return false;
+          }
+
+          return true;
+        } catch (err) {
+          console.error(err);
+
+          return false;
+        }
+      }
+
+      // LOAD DASHBOARD
+      async function loadDashboard() {
+        // CHECK LOGIN
+        const allowed = await checkAuth();
+
+        if (!allowed) return;
+
+        try {
+          // USERS
+          const usersResponse = await fetch("/users", {
+            credentials: "include",
+          });
+
+          const users = await usersResponse.json();
+
+          document.getElementById("stat-users").textContent = users.length;
+
+          // MENU ITEMS
+          const menuResponse = await fetch("/menu");
+
+          const menu = await menuResponse.json();
+
+          document.getElementById("stat-menu").textContent = menu.length;
+
+          // RESERVATIONS
+          const reservationsResponse = await fetch("/reservations", {
+            credentials: "include",
+          });
+
+          const reservations = await reservationsResponse.json();
+
+          document.getElementById("stat-reservations").textContent =
+            reservations.length;
+
+          // FEEDBACK
+          const feedbackResponse = await fetch("/feedback", {
+            credentials: "include",
+          });
+
+          const feedback = await feedbackResponse.json();
+
+          document.getElementById("stat-feedback").textContent =
+            feedback.length;
+        } catch (err) {
+          console.error(err);
+
+          alert("Failed to load dashboard");
+        }
+      }
+
+      // START
+      loadDashboard();
+    </script>
+
+    <script>
+      // LOGOUT
+      async function logout() {
+        const confirmLogout = confirm("Logout from admin dashboard?");
+
+        if (!confirmLogout) return;
+
+        try {
+          const response = await fetch("/admin/logout", {
+            method: "POST",
+
+            credentials: "include",
+          });
+
+          const data = await response.json();
+
+          alert(data.message);
+
+          window.location.href = "/admin/admin-login";
+        } catch (err) {
+          console.error(err);
+
+          alert("Logout failed");
+        }
+      }
+    </script>
+  </body>
+</html>

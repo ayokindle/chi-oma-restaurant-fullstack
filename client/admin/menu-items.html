@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Menu Items - Admin Dashboard</title>
+    <link rel="stylesheet" href="admin.css" />
+  </head>
+  <body>
+
+<!-- Navigation -->
+    <nav>
+      <div class="nav-left">
+        <ul>
+          <li>
+            <a href="index.html"> Dashboard </a>
+          </li>
+
+          <li>
+            <a href="users.html"> Users </a>
+          </li>
+
+          <li>
+            <a href="menu-items.html"> Menu Items </a>
+          </li>
+
+          <li>
+            <a href="reservations.html"> Reservations </a>
+          </li>
+
+          <li>
+            <a href="feedback.html"> Feedback </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="nav-right">
+        <button class="logout-btn" onclick="logout()">Logout</button>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container">
+      <div class="page-header">
+        <h1>Menu Items</h1>
+        <button class="btn btn-primary" onclick="openAddModal()">
+          Add Menu Item
+        </button>
+      </div>
+
+      <!-- Menu Table -->
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Category</th>
+            <th>Price</th>
+            <th>Top Pick</th>
+            <th>Available</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="menu-body">
+          <tr>
+            <td colspan="7" class="loading">Loading...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div class="modal" id="menu-modal">
+      <div class="modal-content">
+        <h2 id="modal-title">Add Menu Item</h2>
+        <input type="hidden" id="menu-id" />
+
+        <div class="form-group">
+          <label>Category</label>
+          <select id="category_id"></select>
+        </div>
+
+        <div class="form-group">
+          <label>Name</label>
+          <input type="text" id="name" placeholder="Enter dish name" />
+        </div>
+
+        <div class="form-group">
+          <label>Description</label>
+          <textarea
+            id="description"
+            rows="3"
+            placeholder="Enter description"
+          ></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Price (£)</label>
+          <input type="number" id="price" step="0.01" placeholder="12.00" />
+        </div>
+
+        <div class="form-group">
+          <label>Image Path</label>
+          <input type="text" id="img_src" placeholder="images/dish.jpg" />
+        </div>
+
+        <div class="form-group">
+          <label>Image Alt Text</label>
+          <input type="text" id="img_alt" placeholder="Dish name" />
+        </div>
+
+        <div class="form-group">
+          <label>Top Pick?</label>
+          <select id="is_top_pick">
+            <option value="false">No</option>
+            <option value="true">Yes</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Available?</label>
+          <select id="is_available">
+            <option value="true">Yes</option>
+            <option value="false">No</option>
+          </select>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+          <button class="btn btn-primary" onclick="saveMenu()">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script src="/escape.js"></script>
+    <script>
+      // CHECK AUTH
+      async function checkAuth() {
+        try {
+          const response = await fetch("/me", {
+            credentials: "include",
+          });
+
+          const user = await response.json();
+
+          if (!user || user.role !== "admin") {
+            alert("Admin access only");
+
+            window.location.href = "/admin/admin-login";
+
+            return false;
+          }
+
+          return true;
+        } catch (err) {
+          console.error(err);
+
+          return false;
+        }
+      }
+
+      // LOAD MENU ITEMS
+      async function loadMenu() {
+        const allowed = await checkAuth();
+
+        if (!allowed) return;
+
+        const tbody = document.getElementById("menu-body");
+
+        tbody.innerHTML = `
+    <tr>
+      <td colspan="7" class="loading">
+        Loading...
+      </td>
+    </tr>
+  `;
+
+        try {
+          const response = await fetch("/menu", {
+            credentials: "include",
+          });
+
+          const items = await response.json();
+
+          if (!items.length) {
+            tbody.innerHTML = `
+        <tr>
+          <td colspan="7" class="empty">
+            No menu items found
+          </td>
+        </tr>
+      `;
+
+            return;
+          }
+
+          tbody.innerHTML = items
+            .map(function (m) {
+              return `
+
+          <tr>
+
+            <td>
+              ${m.id}
+            </td>
+
+            <td>
+              ${escapeHtml(m.name)}
+            </td>
+
+            <td>
+              ${escapeHtml(m.category_name)}
+            </td>
+
+            <td>
+              £${parseFloat(m.price).toFixed(2)}
+            </td>
+
+            <td>
+              ${m.is_top_pick ? "Yes" : "No"}
+            </td>
+
+            <td>
+              ${m.is_available ? "Yes" : "No"}
+            </td>
+
+            <td class="actions">
+
+              <button
+                class="btn btn-edit btn-sm"
+                onclick="
+                  editMenu(${m.id})
+                "
+              >
+                Edit
+              </button>
+
+              <button
+                class="btn btn-danger btn-sm"
+                onclick="
+                  deleteMenu(${m.id})
+                "
+              >
+                Delete
+              </button>
+
+            </td>
+
+          </tr>
+
+        `;
+            })
+            .join("");
+        } catch (err) {
+          console.error(err);
+
+          tbody.innerHTML = `
+      <tr>
+        <td colspan="7" class="empty">
+          Error loading menu
+        </td>
+      </tr>
+    `;
+        }
+      }
+
+      // LOAD CATEGORIES
+      async function loadCategories() {
+        try {
+          const response = await fetch("/categories", {
+            credentials: "include",
+          });
+
+          const categories = await response.json();
+
+          const select = document.getElementById("category_id");
+
+          select.innerHTML = categories
+            .map(function (c) {
+              return `
+          <option value="${c.id}">
+            ${escapeHtml(c.name)}
+          </option>
+        `;
+            })
+            .join("");
+        } catch (err) {
+          console.error(err);
+
+          showToast("Error loading categories");
+        }
+      }
+
+      // OPEN ADD MODAL
+      async function openAddModal() {
+        await loadCategories();
+
+        document.getElementById("modal-title").textContent = "Add Menu Item";
+
+        document.getElementById("menu-id").value = "";
+
+        document.getElementById("name").value = "";
+
+        document.getElementById("description").value = "";
+
+        document.getElementById("price").value = "";
+
+        document.getElementById("img_src").value = "";
+
+        document.getElementById("img_alt").value = "";
+
+        document.getElementById("is_top_pick").value = "false";
+
+        document.getElementById("is_available").value = "true";
+
+        document.getElementById("menu-modal").classList.add("open");
+      }
+
+      // EDIT MENU ITEM
+      async function editMenu(id) {
+        try {
+          await loadCategories();
+
+          const response = await fetch(`/menu/${id}`, {
+            credentials: "include",
+          });
+
+          const item = await response.json();
+
+          document.getElementById("modal-title").textContent = "Edit Menu Item";
+
+          document.getElementById("menu-id").value = item.id;
+
+          document.getElementById("category_id").value = item.category_id;
+
+          document.getElementById("name").value = item.name;
+
+          document.getElementById("description").value = item.description || "";
+
+          document.getElementById("price").value = item.price;
+
+          document.getElementById("img_src").value = item.img_src || "";
+
+          document.getElementById("img_alt").value = item.img_alt || "";
+
+          document.getElementById("is_top_pick").value = item.is_top_pick
+            ? "true"
+            : "false";
+
+          document.getElementById("is_available").value = item.is_available
+            ? "true"
+            : "false";
+
+          document.getElementById("menu-modal").classList.add("open");
+        } catch (err) {
+          console.error(err);
+
+          showToast("Error loading menu item");
+        }
+      }
+
+      // SAVE MENU ITEM
+      async function saveMenu() {
+        const id = document.getElementById("menu-id").value;
+
+        const category_id = document.getElementById("category_id").value;
+
+        const name = document.getElementById("name").value.trim();
+
+        const description = document.getElementById("description").value.trim();
+
+        const price = document.getElementById("price").value;
+
+        const img_src = document.getElementById("img_src").value.trim();
+
+        const img_alt = document.getElementById("img_alt").value.trim();
+
+        const is_top_pick =
+          document.getElementById("is_top_pick").value === "true";
+
+        const is_available =
+          document.getElementById("is_available").value === "true";
+
+        if (!name || !price) {
+          showToast("Name and price are required");
+
+          return;
+        }
+
+        const method = id ? "PUT" : "POST";
+
+        const url = id ? `/menu/${id}` : "/menu";
+
+        try {
+          const response = await fetch(url, {
+            method,
+
+            headers: {
+              "Content-Type": "application/json",
+            },
+
+            credentials: "include",
+
+            body: JSON.stringify({
+              category_id,
+              name,
+              description,
+              price,
+              img_src,
+              img_alt,
+              is_top_pick,
+              is_available,
+            }),
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            showToast(data.message);
+
+            return;
+          }
+
+          closeModal();
+
+          showToast(id ? "Menu item updated" : "Menu item added");
+
+          loadMenu();
+        } catch (err) {
+          console.error(err);
+
+          showToast("Error saving menu item");
+        }
+      }
+
+      // DELETE MENU ITEM
+      async function deleteMenu(id) {
+        const confirmDelete = confirm("Delete this menu item?");
+
+        if (!confirmDelete) return;
+
+        try {
+          const response = await fetch(`/menu/${id}`, {
+            method: "DELETE",
+
+            credentials: "include",
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            showToast(data.message);
+
+            return;
+          }
+
+          showToast("Menu item deleted");
+
+          loadMenu();
+        } catch (err) {
+          console.error(err);
+
+          showToast("Error deleting menu item");
+        }
+      }
+
+      // CLOSE MODAL
+      function closeModal() {
+        document.getElementById("menu-modal").classList.remove("open");
+      }
+
+      // TOAST
+      function showToast(message) {
+        const toast = document.getElementById("toast");
+
+        toast.textContent = message;
+
+        toast.classList.add("show");
+
+        setTimeout(function () {
+          toast.classList.remove("show");
+        }, 3000);
+      }
+
+      // START
+      loadMenu();
+    </script>
+
+    <script>
+      // LOGOUT
+      async function logout() {
+        const confirmLogout = confirm("Logout from admin dashboard?");
+
+        if (!confirmLogout) return;
+
+        try {
+          const response = await fetch("/admin/logout", {
+            method: "POST",
+
+            credentials: "include",
+          });
+
+          const data = await response.json();
+
+          alert(data.message);
+
+          window.location.href = "/admin/admin-login";
+        } catch (err) {
+          console.error(err);
+
+          alert("Logout failed");
+        }
+      }
+    </script>
+  </body>
+</html>

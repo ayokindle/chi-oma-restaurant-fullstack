@@ -1,0 +1,4 @@
+.env
+node_modules
+.amazonq
+.DS_Store
